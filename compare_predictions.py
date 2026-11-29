@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -48,6 +49,18 @@ def load_predictions(path: Path, truth_columns, prediction_columns):
     if not rows:
         raise ValueError(f"No prediction rows found in {path}")
     return rows
+
+
+def file_fingerprint(path: Path):
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {
+        "filename": path.name,
+        "size_bytes": path.stat().st_size,
+        "sha256": digest.hexdigest(),
+    }
 
 
 def score(rows):
@@ -145,6 +158,10 @@ def main():
     report = {
         "rows": len(aligned),
         "alignment": "verified by comment_text and actual label, in row order",
+        "prediction_inputs": {
+            "svm": file_fingerprint(args.svm),
+            "roberta": file_fingerprint(args.roberta),
+        },
         "svm": svm_scored,
         "roberta": roberta_scored,
         "comparison": {
@@ -154,6 +171,14 @@ def main():
             "both_wrong": both_wrong,
             "accuracy_delta_roberta_minus_svm": roberta_scored["accuracy"] - svm_scored["accuracy"],
             "macro_f1_delta_roberta_minus_svm": roberta_scored["macro_f1"] - svm_scored["macro_f1"],
+            "per_class_delta_roberta_minus_svm": {
+                label: {
+                    metric: roberta_scored["per_class"][label][metric]
+                    - svm_scored["per_class"][label][metric]
+                    for metric in ("precision", "recall", "f1")
+                }
+                for label in LABELS
+            },
         },
         "note": "Metrics describe these saved predictions on this labelled split only.",
     }
@@ -170,7 +195,8 @@ def main():
             f"{label:<5} SVM {svm_class['f1']:.3f} "
             f"({svm_class['precision']:.3f}/{svm_class['recall']:.3f}, n={svm_class['support']}) | "
             f"RoBERTa {roberta_class['f1']:.3f} "
-            f"({roberta_class['precision']:.3f}/{roberta_class['recall']:.3f})"
+            f"({roberta_class['precision']:.3f}/{roberta_class['recall']:.3f}, "
+            f"ΔF1={roberta_class['f1'] - svm_class['f1']:+.3f})"
         )
 
     for name, results in (("SVM", svm_scored), ("RoBERTa", roberta_scored)):
