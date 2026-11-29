@@ -19,6 +19,7 @@
   - [Class-Wise Classification Breakdown](#class-wise-classification-breakdown)
 - [Installation & Setup](#installation--setup)
 - [Usage Guide](#usage-guide)
+  - [Preflight Dataset Splits](#preflight-dataset-splits)
   - [Running the SVM Baseline](#running-the-svm-baseline)
   - [Fine-Tuning MahaHate RoBERTa](#fine-tuning-mahahate-roberta)
   - [Compare Saved Predictions & Inspect Errors](#compare-saved-predictions--inspect-errors)
@@ -51,6 +52,7 @@ TE_training_data_prep/
 ├── requirements-roberta.txt                      # Optional transformer training dependencies
 ├── compare_predictions.py                        # Aggregate SVM/RoBERTa comparison and error analysis
 ├── training_data.py                              # Shared CSV validation and row-filtering diagnostics
+├── audit_dataset.py                               # Fast split validation and class-balance summary
 ├── audit_splits.py                               # Aggregate duplicate-overlap audit across splits
 ├── dataset_split_summary.json                     # JSON record of split sizes, percentages, and class distributions
 │
@@ -228,6 +230,16 @@ The optional file includes PyTorch. If you need a specific CUDA build, install t
 
 ## 🚀 Usage Guide
 
+### Preflight Dataset Splits
+
+Check CSV headers, retained row counts, and class balance before launching model training:
+
+```powershell
+python audit_dataset.py --data-dir dataset --json-out audit_results/dataset_preflight.json
+```
+
+This preflight uses the same shared loader as both trainers and does not download or initialize a model. The optional JSON contains aggregate counts and class proportions only; comment text is never printed or saved.
+
 ### Running the SVM Baseline
 To run model selection and evaluate on the test split:
 ```powershell
@@ -270,7 +282,7 @@ python compare_predictions.py `
   --errors-out comparison_results/misclassified_rows.csv
 ```
 
-The command verifies that both files contain the same test comments and labels in the same order. It reports accuracy, macro-F1, per-class scores, confusion matrices, common error pairs, and model-only correct counts. The optional JSON contains aggregate metrics only. The optional error index contains 1-based prediction row numbers and labels but no comment text; use the same ordered test split to inspect those rows locally. Results describe this labelled split, not deployment performance. CSV headers are trimmed and duplicate names after trimming are rejected. Report paths must be distinct from the prediction inputs and from each other, preventing accidental replacement of source files.
+The command verifies that both files contain the same test comments and labels in the same order. It reports accuracy, macro-F1, per-class scores, confusion matrices, common error pairs, and model-only correct counts. The optional JSON contains aggregate metrics only. The optional error index contains 1-based prediction row numbers and labels but no comment text; use the same ordered test split to inspect those rows locally. Results describe this labelled split, not deployment performance. The aggregate JSON includes each prediction file's name, size, and SHA-256 fingerprint plus per-class precision, recall, and F1 deltas (RoBERTa minus SVM), without comment text. CSV headers are trimmed and duplicate names after trimming are rejected. Report paths must be distinct from the prediction inputs and from each other, preventing accidental replacement of source files.
 
 ### Audit Split Overlap
 
