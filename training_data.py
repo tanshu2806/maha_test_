@@ -35,15 +35,31 @@ def read_labeled_split(path, split_name, labels):
     valid_label = df["final_category"].isin(labels)
     usable = ~blank_text & valid_label
 
-    print(
-        f"[DATA] {split_name}: source_rows={source_rows}, used_rows={int(usable.sum())}, "
-        f"blank_text_rows={int(blank_text.sum())}, unsupported_label_rows={int((~valid_label).sum())}"
-    )
+    blank_text_rows = int(blank_text.sum())
+    unsupported_label_rows = int((~valid_label).sum())
+    used_rows = int(usable.sum())
     df = df.loc[usable].copy().reset_index(drop=True)
     if df.empty:
         raise ValueError(f"No usable labelled rows found in {split_name}: {path}")
 
-    missing_labels = set(labels) - set(df["final_category"].unique())
+    class_counts = {
+        label: int(count)
+        for label, count in df["final_category"].value_counts().reindex(labels, fill_value=0).items()
+    }
+    print(
+        f"[DATA] {split_name}: source_rows={source_rows}, used_rows={used_rows}, "
+        f"blank_text_rows={blank_text_rows}, unsupported_label_rows={unsupported_label_rows}"
+    )
+    print(f"[DATA] {split_name} class_counts={class_counts}")
+    df.attrs["split_audit"] = {
+        "source_rows": source_rows,
+        "used_rows": used_rows,
+        "blank_text_rows": blank_text_rows,
+        "unsupported_label_rows": unsupported_label_rows,
+        "class_counts": class_counts,
+    }
+
+    missing_labels = {label for label, count in class_counts.items() if count == 0}
     if missing_labels:
         print(f"[WARNING] {split_name} has no examples for: {sorted(missing_labels)}")
     return df
