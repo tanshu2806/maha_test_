@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Preflight the labelled dataset splits without training a model or printing text."""
+
+import argparse
+import json
+from pathlib import Path
+
+from training_data import read_labeled_split
+
+LABELS = ["NOT", "PRFN", "OFFN", "HATE"]
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Check split headers, filtered row counts, and class balance before training."
+    )
+    parser.add_argument("--data-dir", type=Path, default=Path("dataset"))
+    parser.add_argument("--train", type=Path, help="Optional explicit training CSV path.")
+    parser.add_argument("--validation", type=Path, help="Optional explicit validation CSV path.")
+    parser.add_argument("--test", type=Path, help="Optional explicit test CSV path.")
+    parser.add_argument("--json-out", type=Path, help="Optional aggregate-only JSON report path.")
+    args = parser.parse_args()
+
+    paths = {
+        "train": args.train or args.data_dir / "train.csv",
+        "validation": args.validation or args.data_dir / "validation.csv",
+        "test": args.test or args.data_dir / "test.csv",
+    }
+    if args.json_out and args.json_out.resolve() in {path.resolve() for path in paths.values()}:
+        parser.error("--json-out must not overwrite any input split.")
+
+    report = {
+        "labels": LABELS,
+        "splits": {},
+        "note": (
+            "Counts and proportions describe rows retained by the shared training loader. "
+            "Blank-text and unsupported-label counts may overlap. No comment text is included."
+        ),
+    }
+    for name, path in paths.items():
+        frame = read_labeled_split(path, name, LABELS)
+        audit = frame.attrs["split_audit"]
+        used_rows = audit["used_rows"]
+        class_counts = audit["class_counts"]
+        report["splits"][name] = {
+            **audit,
+            "class_proportions": {
+                label: class_counts[label] / used_rows for label in LABELS
+            },
+        }
+
+    print("\nDataset preflight summary")
+    for name, details in report["splits"].items():
+        print(
+            f"{name}: {details['used_rows']}/{details['source_rows']} rows retained; "
+            f"class_counts={details['class_counts']}"
+        )
+
+    if args.json_out:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"\nAggregate preflight report saved to {args.json_out}")
+
+
+if __name__ == "__main__":
+    main()
