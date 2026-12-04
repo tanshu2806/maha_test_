@@ -71,9 +71,12 @@ def read_split(name, path):
 def summarize_duplicates(split):
     comments = split["comments"]
     groups = [entry for entry in comments.values() if len(entry["rows"]) > 1]
+    conflicting = [entry for entry in groups if len(entry["labels"]) > 1]
     return {
         "duplicate_groups": len(groups),
         "rows_beyond_first_copy": sum(len(entry["rows"]) - 1 for entry in groups),
+        "groups_with_conflicting_labels": len(conflicting),
+        "rows_in_conflicting_groups": sum(len(entry["rows"]) for entry in conflicting),
     }
 
 
@@ -91,6 +94,10 @@ def summarize_overlap(left_name, left, right_name, right):
         "left_rows_in_shared_groups": sum(len(left_comments[text]["rows"]) for text in shared),
         "right_rows_in_shared_groups": sum(len(right_comments[text]["rows"]) for text in shared),
         "groups_with_different_label_sets": label_set_differences,
+        "groups_with_different_label_counts": sum(
+            left_comments[text]["labels"] != right_comments[text]["labels"]
+            for text in shared
+        ),
     }
 
 
@@ -182,7 +189,8 @@ def main():
     for name, details in report["splits"].items():
         print(
             f"{name}: rows={details['rows']}, blank={details['blank_text_rows']}, "
-            f"duplicates={details['within_split_duplicates']['duplicate_groups']} groups, "
+            f"duplicates={details['within_split_duplicates']['duplicate_groups']} groups "
+            f"({details['within_split_duplicates']['groups_with_conflicting_labels']} label conflicts), "
             f"class_counts={details['class_counts']}"
         )
     print("\nCross-split normalized overlap")
@@ -190,7 +198,8 @@ def main():
         pair = " / ".join(overlap["splits"])
         print(
             f"{pair}: {overlap['shared_normalized_comment_groups']} shared groups; "
-            f"label-set differences={overlap['groups_with_different_label_sets']}"
+            f"label-set differences={overlap['groups_with_different_label_sets']}; "
+            f"label-count differences={overlap['groups_with_different_label_counts']}"
         )
 
     if args.json_out:
