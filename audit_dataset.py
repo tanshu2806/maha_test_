@@ -49,12 +49,32 @@ def main():
             },
         }
 
+    report["class_proportion_spread"] = {
+        label: {
+            "proportion_by_split": {
+                name: details["class_proportions"][label]
+                for name, details in report["splits"].items()
+            },
+            "max_difference": max(
+                details["class_proportions"][label]
+                for details in report["splits"].values()
+            ) - min(
+                details["class_proportions"][label]
+                for details in report["splits"].values()
+            ),
+        }
+        for label in LABELS
+    }
+
     print("\nDataset preflight summary")
     for name, details in report["splits"].items():
         print(
             f"{name}: {details['used_rows']}/{details['source_rows']} rows retained; "
             f"class_counts={details['class_counts']}"
         )
+    print("\nClass proportion spread across splits (largest minus smallest)")
+    for label, details in report["class_proportion_spread"].items():
+        print(f"{label}: {details['max_difference']:.4f}")
 
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
