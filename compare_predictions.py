@@ -154,6 +154,16 @@ def main():
     roberta_only = sum(roberta == truth and svm != truth for truth, svm, roberta in aligned)
     both_wrong = sum(svm != truth and roberta != truth for truth, svm, roberta in aligned)
     same_prediction = sum(svm == roberta for _, svm, roberta in aligned)
+    per_class_correctness = {}
+    for label in LABELS:
+        class_rows = [row for row in aligned if row[0] == label]
+        per_class_correctness[label] = {
+            "support": len(class_rows),
+            "svm_only_correct": sum(svm == label and roberta != label for _, svm, roberta in class_rows),
+            "roberta_only_correct": sum(roberta == label and svm != label for _, svm, roberta in class_rows),
+            "both_correct": sum(svm == label and roberta == label for _, svm, roberta in class_rows),
+            "both_wrong": sum(svm != label and roberta != label for _, svm, roberta in class_rows),
+        }
 
     report = {
         "rows": len(aligned),
@@ -169,6 +179,7 @@ def main():
             "svm_only_correct": svm_only,
             "roberta_only_correct": roberta_only,
             "both_wrong": both_wrong,
+            "per_class_correctness": per_class_correctness,
             "accuracy_delta_roberta_minus_svm": roberta_scored["accuracy"] - svm_scored["accuracy"],
             "macro_f1_delta_roberta_minus_svm": roberta_scored["macro_f1"] - svm_scored["macro_f1"],
             "per_class_delta_roberta_minus_svm": {
@@ -211,6 +222,13 @@ def main():
     print(f"SVM-only correct: {svm_only}")
     print(f"RoBERTa-only correct: {roberta_only}")
     print(f"Both wrong: {both_wrong}")
+    print("\nPaired correctness by actual class (model-only correct counts)")
+    for label, details in per_class_correctness.items():
+        print(
+            f"{label}: SVM-only={details['svm_only_correct']}, "
+            f"RoBERTa-only={details['roberta_only_correct']}, "
+            f"both-wrong={details['both_wrong']} (n={details['support']})"
+        )
     for name, results in (("SVM", svm_scored), ("RoBERTa", roberta_scored)):
         print(f"\n{name} most common error pairs")
         pairs = list(results["misclassification_pairs"].items())[:5]
