@@ -252,8 +252,10 @@ def main():
         "test_macro_f1": test["macro_f1"],
         "test_loss": test["loss"],
         "train_rows": len(train_df), "validation_rows": len(val_df), "test_rows": len(test_df),
+        "epochs_requested": args.epochs, "epochs_completed": len(history),
         "max_length": args.max_length, "batch_size": args.batch_size, "gradient_accumulation_steps": args.grad_accum,
-        "learning_rate": args.lr, "seed": args.seed,
+        "learning_rate": args.lr, "weight_decay": args.weight_decay,
+        "early_stopping_patience": args.patience, "seed": args.seed,
         "elapsed_minutes": round((time.time() - start_time) / 60, 2),
         "warning": "Metrics apply to this labelled subset. Lexicon-based sampling can bias results; do not assume generalization to all YouTube comments."
     }
