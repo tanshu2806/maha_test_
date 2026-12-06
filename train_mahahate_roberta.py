@@ -175,13 +175,19 @@ def main():
         model.train()
         optimizer.zero_grad(set_to_none=True)
         running_loss = 0.0
+        processed_samples = 0
         for step, batch in enumerate(train_loader, start=1):
             batch = {k: v.to(device) for k, v in batch.items()}
+            batch_samples = batch["labels"].size(0)
+            window_start = ((step - 1) // args.grad_accum) * args.grad_accum
+            window_end = min(window_start + args.grad_accum, len(train_loader))
+            window_samples = min(window_end * args.batch_size, len(train_df)) - window_start * args.batch_size
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
                 outputs = model(**batch)
-                loss = outputs.loss / args.grad_accum
+                loss = outputs.loss * (batch_samples / window_samples)
             scaler.scale(loss).backward()
-            running_loss += float(loss.detach().cpu()) * args.grad_accum
+            running_loss += float(outputs.loss.detach().cpu()) * batch_samples
+            processed_samples += batch_samples
             if step % args.grad_accum == 0 or step == len(train_loader):
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -190,10 +196,10 @@ def main():
                 optimizer.zero_grad(set_to_none=True)
                 scheduler.step()
             if step % 250 == 0 or step == len(train_loader):
-                print(f"Epoch {epoch}/{args.epochs} | batch {step}/{len(train_loader)} | avg train loss {running_loss/step:.4f}")
+                print(f"Epoch {epoch}/{args.epochs} | batch {step}/{len(train_loader)} | avg train loss {running_loss/processed_samples:.4f}")
 
         val = evaluate(model, val_loader, device, use_amp)
-        record = {"epoch": epoch, "train_loss": running_loss / max(1, len(train_loader)), "validation_loss": val["loss"], "validation_accuracy": val["accuracy"], "validation_macro_f1": val["macro_f1"]}
+        record = {"epoch": epoch, "train_loss": running_loss / max(1, len(train_df)), "validation_loss": val["loss"], "validation_accuracy": val["accuracy"], "validation_macro_f1": val["macro_f1"]}
         history.append(record)
         print(f"Epoch {epoch} summary: train_loss={record['train_loss']:.4f}, val_loss={val['loss']:.4f}, val_accuracy={val['accuracy']:.4f}, val_macro_f1={val['macro_f1']:.4f}")
 
