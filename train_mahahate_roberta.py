@@ -69,18 +69,22 @@ def load_split(path, split_name):
 
 def evaluate(model, loader, device, use_amp):
     model.eval()
-    y_true, y_pred, losses = [], [], []
+    y_true, y_pred = [], []
+    loss_sum = 0.0
+    sample_count = 0
     with torch.no_grad():
         for batch in loader:
             batch = {k: v.to(device) for k, v in batch.items()}
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
                 outputs = model(**batch)
-            losses.append(float(outputs.loss.detach().cpu()))
+            batch_samples = batch["labels"].size(0)
+            loss_sum += float(outputs.loss.detach().cpu()) * batch_samples
+            sample_count += batch_samples
             preds = outputs.logits.argmax(dim=-1)
             y_true.extend(batch["labels"].cpu().tolist())
             y_pred.extend(preds.cpu().tolist())
     return {
-        "loss": float(np.mean(losses)),
+        "loss": loss_sum / sample_count if sample_count else 0.0,
         "accuracy": float(accuracy_score(y_true, y_pred)),
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", labels=list(range(len(LABELS))), zero_division=0)),
         "y_true": y_true,
