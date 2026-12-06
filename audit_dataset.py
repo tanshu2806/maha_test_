@@ -44,6 +44,9 @@ def main():
         class_counts = audit["class_counts"]
         report["splits"][name] = {
             **audit,
+            "missing_labels": [
+                label for label, count in class_counts.items() if count == 0
+            ],
             "class_proportions": {
                 label: class_counts[label] / used_rows for label in LABELS
             },
