@@ -252,7 +252,7 @@ Available arguments:
 - `--outdir`: Directory to store models, predictions, and reports (default: `svm_baseline_results`).
 - `--c-values`: Comma-separated float regularization strengths.
 
-The SVM and RoBERTa trainers use the same split loader. It trims CSV header whitespace, rejects duplicate headers after trimming, and prints source row counts, rows used, blank-text counts, and unsupported-label counts for each split. Blank-text and unsupported-label counts can overlap.
+The SVM and RoBERTa trainers use the same split loader. It trims CSV header whitespace, rejects duplicate headers after trimming, and prints source row counts, rows used, blank-text counts, and unsupported-label counts for each split. Blank-text and unsupported-label counts can overlap. The preflight JSON also lists labels missing from each usable split and reports each class's proportion spread across splits; these values are review signals and do not enforce a pass/fail threshold.
 
 ### Fine-Tuning MahaHate RoBERTa
 To train and evaluate the transformer model:
@@ -268,7 +268,7 @@ python train_mahahate_roberta.py `
   --patience 2
 ```
 
-Outputs are automatically saved to `mahahate_roberta_results/`, including the serialized best checkpoint under `best_model/`. The checkpoint stores the canonical `HATE`, `OFFN`, `PRFN`, and `NOT` class mapping; the local prediction tool checks that order before using it. Invalid numeric options such as zero epochs, batch size, or gradient accumulation are rejected before training.
+Outputs are automatically saved to `mahahate_roberta_results/`, including the serialized best checkpoint under `best_model/`. The metrics summary records requested and completed epochs, learning rate, weight decay, early-stopping patience, batch size, and gradient-accumulation settings. The checkpoint stores the canonical `HATE`, `OFFN`, `PRFN`, and `NOT` class mapping; the local prediction tool checks that order before using it. Invalid numeric options such as zero epochs, batch size, or gradient accumulation are rejected before training.
 
 ### Compare Saved Predictions & Inspect Errors
 
@@ -324,7 +324,7 @@ python predict_comment.py `
   --batch-size 8
 ```
 
-Use `--model svm` or `--model roberta` to run only one model. RoBERTa batching uses the selected device; lower `--batch-size` if memory is limited. Keep the original CSV in the same row order when reviewing prediction row numbers.
+Use `--model svm` or `--model roberta` to run only one model. RoBERTa batching uses the selected device; lower `--batch-size` if memory is limited. Input header whitespace is trimmed and duplicate column names after trimming are rejected. Keep the original CSV in the same row order when reviewing prediction row numbers.
 
 ### Quick Inference Snippet
 

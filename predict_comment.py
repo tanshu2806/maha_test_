@@ -102,6 +102,10 @@ def predict_csv(input_path, output_path, text_column, predictors, batch_size):
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             raise ValueError(f"No CSV header found in {input_path}")
+        reader.fieldnames = [column.strip() for column in reader.fieldnames]
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError(f"Duplicate column names after trimming whitespace in {input_path}")
+        text_column = text_column.strip()
         if text_column not in reader.fieldnames:
             raise ValueError(
                 f"Text column {text_column!r} not found in {input_path}; "
