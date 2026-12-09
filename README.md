@@ -252,6 +252,8 @@ Available arguments:
 - `--outdir`: Directory to store models, predictions, and reports (default: `svm_baseline_results`).
 - `--c-values`: Comma-separated float regularization strengths.
 
+The preflight, split audit, and both trainers reject paths that reuse the same file for train, validation, and test. This exact-path guard complements the split audit's normalized duplicate-comment report. The SVM model-selection CSV also includes per-class validation precision, recall, F1, and support for every tested C value.
+
 The SVM and RoBERTa trainers use the same split loader. It trims CSV header whitespace, rejects duplicate headers after trimming, and prints source row counts, rows used, blank-text counts, and unsupported-label counts for each split. Blank-text and unsupported-label counts can overlap. The preflight JSON also lists labels missing from each usable split and reports each class's proportion spread across splits; these values are review signals and do not enforce a pass/fail threshold.
 
 ### Fine-Tuning MahaHate RoBERTa
@@ -282,7 +284,7 @@ python compare_predictions.py `
   --errors-out comparison_results/misclassified_rows.csv
 ```
 
-The command verifies that both files contain the same test comments and labels in the same order. It reports accuracy, macro-F1, per-class scores, confusion matrices, common error pairs, and model-only correct counts. The optional JSON contains aggregate metrics only. The optional error index contains 1-based prediction row numbers and labels but no comment text; use the same ordered test split to inspect those rows locally. Results describe this labelled split, not deployment performance. The aggregate JSON includes each prediction file's name, size, and SHA-256 fingerprint plus per-class precision, recall, and F1 deltas (RoBERTa minus SVM), as well as SVM-only and RoBERTa-only correct counts for each actual class. The console shows the same paired correctness counts to make minority-class differences easier to spot. Comment text is omitted. CSV headers are trimmed and duplicate names after trimming are rejected. Report paths must be distinct from the prediction inputs and from each other, preventing accidental replacement of source files.
+The command verifies that both files contain the same test comments and labels in the same order. It reports accuracy, macro-F1, per-class scores, confusion matrices, common error pairs, model-only correct counts, and a paired bootstrap 95% interval for the macro-F1 difference. The interval is a resampling summary for this labelled split, not a deployment guarantee; use `--bootstrap-replicates` and `--bootstrap-seed` to control its reproducibility. The optional JSON contains aggregate metrics only. The optional error index contains 1-based prediction row numbers and labels but no comment text; use the same ordered test split to inspect those rows locally. Results describe this labelled split, not deployment performance. The aggregate JSON includes each prediction file's name, size, and SHA-256 fingerprint plus per-class precision, recall, and F1 deltas (RoBERTa minus SVM), as well as SVM-only and RoBERTa-only correct counts for each actual class. The console shows the same paired correctness counts to make minority-class differences easier to spot. Comment text is omitted. CSV headers are trimmed and duplicate names after trimming are rejected. Report paths must be distinct from the prediction inputs and from each other, preventing accidental replacement of source files.
 
 ### Audit Split Overlap
 
