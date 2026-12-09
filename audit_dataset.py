@@ -26,6 +26,8 @@ def main():
         "validation": args.validation or args.data_dir / "validation.csv",
         "test": args.test or args.data_dir / "test.csv",
     }
+    if len({path.resolve() for path in paths.values()}) != len(paths):
+        parser.error("Train, validation, and test paths must refer to different files.")
     if args.json_out and args.json_out.resolve() in {path.resolve() for path in paths.values()}:
         parser.error("--json-out must not overwrite any input split.")
 

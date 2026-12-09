@@ -150,6 +150,8 @@ def main():
         "validation": args.validation,
         "test": args.test,
     }
+    if len({path.resolve() for path in paths.values()}) != len(paths):
+        parser.error("Train, validation, and test paths must refer to different files.")
     input_paths = {path.resolve() for path in paths.values()}
     output_paths = [
         output.resolve()

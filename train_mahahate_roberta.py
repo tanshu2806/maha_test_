@@ -118,6 +118,9 @@ def main():
         parser.error("--seed must be a non-negative integer.")
 
     data_dir = Path(args.data_dir)
+    split_paths = [data_dir / "train.csv", data_dir / "validation.csv", data_dir / "test.csv"]
+    if len({path.resolve() for path in split_paths}) != len(split_paths):
+        parser.error("Training, validation, and test paths must refer to different files.")
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     set_seed(args.seed)

@@ -104,6 +104,9 @@ def main():
     train_path = Path(args.train) if args.train else data_dir / "train.csv"
     val_path = Path(args.validation) if args.validation else data_dir / "validation.csv"
     test_path = Path(args.test) if args.test else data_dir / "test.csv"
+    split_paths = [train_path, val_path, test_path]
+    if len({path.resolve() for path in split_paths}) != len(split_paths):
+        parser.error("Train, validation, and test paths must refer to different files.")
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
