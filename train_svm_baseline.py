@@ -145,13 +145,26 @@ def main():
         val_pred = model.predict(X_val)
         val_macro_f1 = f1_score(y_val, val_pred, labels=LABELS, average="macro", zero_division=0)
         val_accuracy = accuracy_score(y_val, val_pred)
-        validation_results.append({
+        val_precision, val_recall, val_class_f1, val_support = precision_recall_fscore_support(
+            y_val, val_pred, labels=LABELS, zero_division=0
+        )
+        validation_record = {
             "C": c_value,
             "validation_accuracy": float(val_accuracy),
             "validation_macro_f1": float(val_macro_f1),
-        })
+        }
+        for index, label in enumerate(LABELS):
+            validation_record[f"validation_{label}_precision"] = float(val_precision[index])
+            validation_record[f"validation_{label}_recall"] = float(val_recall[index])
+            validation_record[f"validation_{label}_f1"] = float(val_class_f1[index])
+            validation_record[f"validation_{label}_support"] = int(val_support[index])
+        validation_results.append(validation_record)
         print(f"  Validation accuracy : {val_accuracy:.4f}")
         print(f"  Validation macro-F1 : {val_macro_f1:.4f}")
+        print("  Validation per-class F1: " + ", ".join(
+            f"{label}={val_class_f1[index]:.3f} (n={val_support[index]})"
+            for index, label in enumerate(LABELS)
+        ))
 
         if val_macro_f1 > best_val_f1:
             best_val_f1 = val_macro_f1
