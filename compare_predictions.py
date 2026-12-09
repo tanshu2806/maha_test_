@@ -5,6 +5,7 @@ import argparse
 import csv
 import hashlib
 import json
+import random
 from pathlib import Path
 
 LABELS = ["NOT", "PRFN", "OFFN", "HATE"]
@@ -100,6 +101,37 @@ def score(rows):
     }
 
 
+def bootstrap_macro_f1_delta(aligned, replicates, seed):
+    """Return a paired percentile interval for RoBERTa minus SVM macro-F1."""
+    if not aligned:
+        raise ValueError("Cannot bootstrap an empty aligned prediction set.")
+    rng = random.Random(seed)
+    deltas = []
+    row_count = len(aligned)
+    for _ in range(replicates):
+        sample = [aligned[rng.randrange(row_count)] for _ in range(row_count)]
+        svm_score = score([(truth, svm) for truth, svm, _ in sample])["macro_f1"]
+        roberta_score = score([(truth, roberta) for truth, _, roberta in sample])["macro_f1"]
+        deltas.append(roberta_score - svm_score)
+    deltas.sort()
+
+    def percentile(probability):
+        position = (len(deltas) - 1) * probability
+        lower = int(position)
+        upper = min(lower + 1, len(deltas) - 1)
+        fraction = position - lower
+        return deltas[lower] * (1 - fraction) + deltas[upper] * fraction
+
+    return {
+        "replicates": replicates,
+        "seed": seed,
+        "confidence_level": 0.95,
+        "lower": percentile(0.025),
+        "upper": percentile(0.975),
+        "note": "Paired row bootstrap on this labelled split; not a deployment-performance interval.",
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Compare existing SVM and RoBERTa test predictions without exposing comment text."
@@ -108,11 +140,27 @@ def main():
     parser.add_argument("--roberta", type=Path, default=Path("mahahate_roberta_results/test_predictions.csv"))
     parser.add_argument("--json-out", type=Path, help="Optional path for aggregate-only JSON output.")
     parser.add_argument(
+        "--bootstrap-replicates",
+        type=int,
+        default=1000,
+        help="Paired bootstrap draws for the macro-F1 difference (default: 1000).",
+    )
+    parser.add_argument(
+        "--bootstrap-seed",
+        type=int,
+        default=42,
+        help="Seed for paired bootstrap resampling (default: 42).",
+    )
+    parser.add_argument(
         "--errors-out",
         type=Path,
         help="Optional CSV of misclassified row numbers and labels; comment text is never written.",
     )
     args = parser.parse_args()
+    if args.bootstrap_replicates < 1:
+        parser.error("--bootstrap-replicates must be at least 1.")
+    if args.bootstrap_seed < 0:
+        parser.error("--bootstrap-seed must be a non-negative integer.")
 
     input_paths = {args.svm.resolve(), args.roberta.resolve()}
     output_paths = [
@@ -154,6 +202,9 @@ def main():
     roberta_only = sum(roberta == truth and svm != truth for truth, svm, roberta in aligned)
     both_wrong = sum(svm != truth and roberta != truth for truth, svm, roberta in aligned)
     same_prediction = sum(svm == roberta for _, svm, roberta in aligned)
+    bootstrap_interval = bootstrap_macro_f1_delta(
+        aligned, args.bootstrap_replicates, args.bootstrap_seed
+    )
     per_class_correctness = {}
     for label in LABELS:
         class_rows = [row for row in aligned if row[0] == label]
@@ -182,6 +233,7 @@ def main():
             "per_class_correctness": per_class_correctness,
             "accuracy_delta_roberta_minus_svm": roberta_scored["accuracy"] - svm_scored["accuracy"],
             "macro_f1_delta_roberta_minus_svm": roberta_scored["macro_f1"] - svm_scored["macro_f1"],
+            "macro_f1_delta_paired_bootstrap_95_ci": bootstrap_interval,
             "per_class_delta_roberta_minus_svm": {
                 label: {
                     metric: roberta_scored["per_class"][label][metric]
@@ -222,6 +274,11 @@ def main():
     print(f"SVM-only correct: {svm_only}")
     print(f"RoBERTa-only correct: {roberta_only}")
     print(f"Both wrong: {both_wrong}")
+    print(
+        "Paired bootstrap 95% CI for macro-F1 delta (RoBERTa - SVM): "
+        f"[{bootstrap_interval['lower']:+.4f}, {bootstrap_interval['upper']:+.4f}] "
+        f"(draws={bootstrap_interval['replicates']}, seed={bootstrap_interval['seed']})"
+    )
     print("\nPaired correctness by actual class (model-only correct counts)")
     for label, details in per_class_correctness.items():
         print(
