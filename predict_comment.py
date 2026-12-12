@@ -70,8 +70,14 @@ def load_roberta(model_path, device_name):
 
 def predict_roberta(components, texts):
     torch, tokenizer, model, device, model_labels = components
+    configured_max_length = tokenizer.model_max_length
+    max_length = (
+        configured_max_length
+        if isinstance(configured_max_length, int) and 0 < configured_max_length < 1_000_000
+        else 128
+    )
     encoded = tokenizer(
-        texts, return_tensors="pt", truncation=True, max_length=128, padding=True
+        texts, return_tensors="pt", truncation=True, max_length=max_length, padding=True
     )
     encoded = {name: value.to(device) for name, value in encoded.items()}
     with torch.no_grad():

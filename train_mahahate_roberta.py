@@ -150,6 +150,8 @@ def main():
     print("Label ID mapping:", LABEL2ID)
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
+    # Preserve the training truncation length for the local prediction CLI.
+    tokenizer.model_max_length = args.max_length
     model = AutoModelForSequenceClassification.from_pretrained(args.model_name)
     if model.config.num_labels != len(LABELS):
         raise ValueError(

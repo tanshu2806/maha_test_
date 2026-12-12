@@ -326,7 +326,7 @@ python predict_comment.py `
   --batch-size 8
 ```
 
-Use `--model svm` or `--model roberta` to run only one model. RoBERTa batching uses the selected device; lower `--batch-size` if memory is limited. Input header whitespace is trimmed and duplicate column names after trimming are rejected. Keep the original CSV in the same row order when reviewing prediction row numbers.
+Use `--model svm` or `--model roberta` to run only one model. RoBERTa batching uses the selected device; lower `--batch-size` if memory is limited. The trainer saves its configured `--max-length` with the tokenizer, and local prediction reuses that value so inference does not silently truncate more aggressively than training; older or external tokenizers without a usable saved limit fall back to 128 tokens. Input header whitespace is trimmed and duplicate column names after trimming are rejected. Keep the original CSV in the same row order when reviewing prediction row numbers.
 
 ### Quick Inference Snippet
 
