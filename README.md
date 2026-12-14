@@ -74,13 +74,13 @@ TE_training_data_prep/
 │   ├── test_classification_report.txt             # Human-readable per-class report
 │   ├── test_confusion_matrix.csv                  # 4x4 confusion matrix
 │   ├── test_predictions.csv                       # Predictions with correct_prediction flag
-│   ├── tfidf_linear_svm.joblib                    # Serialized best trained pipeline
+│   ├── tfidf_linear_svm.joblib                    # Generated locally by training; ignored by Git
 │   └── validation_model_selection.csv             # Validation performance across C values
 │
 └── mahahate_roberta_results/                      # Artifacts & metrics for fine-tuned Transformer
     ├── best_model/                                # Saved Hugging Face model & tokenizer
     │   ├── config.json
-    │   ├── model.safetensors
+    │   ├── model.safetensors                       # Generated locally by training; ignored by Git
     │   ├── tokenizer.json
     │   └── tokenizer_config.json
     ├── metrics_summary.json                       # Fine-tuning parameters and final test scores
@@ -353,7 +353,10 @@ model = AutoModelForSequenceClassification.from_pretrained(MODEL_PATH)
 model.eval()
 
 text = "हा अतिशय घाणेरडा प्रकार आहे."
-inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=128)
+max_length = tokenizer.model_max_length
+if not isinstance(max_length, int) or max_length >= 1_000_000:
+    max_length = 128  # fallback for older or external tokenizers
+inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=max_length)
 
 with torch.no_grad():
     logits = model(**inputs).logits
