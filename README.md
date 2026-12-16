@@ -161,14 +161,14 @@ Data was split using **Stratified Random Sampling** (`random_state=42`) with a *
 ### Overall Performance (Held-Out Test Set)
 
 > [!IMPORTANT]
-> The test split (`dataset/test.csv`, $1,541$ rows) was strictly held out and evaluated only once per model following validation model selection.
+> The test split (`dataset/test.csv`, $1,541$ rows) is reserved for final evaluation after model selection on validation data. The table below contains the repository's recorded results; this documentation update did not rerun evaluation.
 
 | Model / Approach | Selected Epoch / C | Val Macro-F1 | Test Accuracy | Test Macro-F1 | Test Weighted-F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **TF-IDF + LinearSVC Baseline** | $C = 2.0$ | 0.7014 | 83.97% | 66.73% | 83.41% |
 | **MahaHate Multi-RoBERTa** | Epoch 4 | **0.7459** | **86.96%** | **76.98%** | **86.91%** |
 
-*MahaHate Multi-RoBERTa outperforms the linear baseline by **+10.25 percentage points** in Test Macro-F1 and **+2.99%** in Accuracy.*
+*On these recorded results, MahaHate Multi-RoBERTa is higher than the linear baseline by **10.25 percentage points** in Test Macro-F1 and **2.99 percentage points** in accuracy. The figures are historical and were not reproduced during this documentation update.*
 
 ### Class-Wise Classification Breakdown
 
