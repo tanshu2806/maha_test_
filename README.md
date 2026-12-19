@@ -374,5 +374,5 @@ print(f"Predicted Class: {ID2LABEL[predicted_id]}")
 2. **Lexicon-Assisted Sampling**:
    - The annotated subset was initially populated through lexicon-assisted discovery. As a result, the distribution of offensive and hateful comments is significantly higher than in organic, uncurated YouTube comments. Keep this sampling characteristic in mind when quoting operational deployment numbers.
 3. **Reproducibility**:
-   - Random seeds (`seed=42`) are fixed across splitting (`dataset_split_summary.json`), SVM baseline training, and PyTorch/CUDA execution.
+   - The data split uses `random_state=42`, and the SVM and PyTorch training scripts use seed `42`. Seeds support repeatable runs but do not guarantee bit-for-bit identical results across hardware, CUDA kernels, or library versions.
 
